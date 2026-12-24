@@ -57,6 +57,7 @@ jobs:
         run: |
           python3 kernel-fork/custom/patch-trimacl.py kernel-src
           python3 kernel-fork/custom/patch-fnos-mountpoint.py kernel-src
+          python3 kernel-fork/custom/patch-fnos-kernel.py kernel-src
 
       - name: Generate kernel .config (rockchip_linux_defconfig + our fragment)
         run: |
