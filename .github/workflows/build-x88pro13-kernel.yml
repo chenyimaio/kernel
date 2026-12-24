@@ -89,8 +89,8 @@ jobs:
           ./configure --with-config=kernel \
             --with-linux="$GITHUB_WORKSPACE/kernel-src" \
             --with-linux-obj="$GITHUB_WORKSPACE/kernel-src"
-          make -j$(nproc) modules
-          sudo make modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/modules_root"
+          make -j$(nproc)
+          sudo make -C module modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/modules_root"
           find "$GITHUB_WORKSPACE/modules_root" \( -name 'zfs.ko*' -o -name 'spl.ko*' \) -ls
 
       - name: Package kernel modules (including OpenZFS)
