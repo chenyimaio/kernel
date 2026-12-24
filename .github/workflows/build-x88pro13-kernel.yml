@@ -39,7 +39,10 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
             device-tree-compiler u-boot-tools gzip xz-utils zstd \
-            e2fsprogs kmod cpio findutils coreutils curl wget ca-certificates jq pigz
+            e2fsprogs kmod cpio findutils coreutils curl wget ca-certificates jq pigz \
+            autoconf automake libtool gawk uuid-dev libblkid-dev libudev-dev \
+            libaio-dev libattr1-dev libffi-dev python3-setuptools python3-cffi \
+            libtirpc-dev libzstd-dev
           sudo apt-get clean
           df -h
 
@@ -76,10 +79,28 @@ jobs:
           mkdir -p ../out
           cp arch/arm64/boot/Image ../out/Image_v61
           sudo make ARCH=arm64 modules_install INSTALL_MOD_PATH=$PWD/../modules_root
-          MODDIR=$(find ../modules_root/lib/modules -maxdepth 1 -mindepth 1 -type d | head -1)
+
+      - name: Build OpenZFS 2.4.1 kernel modules (fnOS ZFS)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch zfs-2.4.1 https://github.com/openzfs/zfs.git zfs-src
+          cd zfs-src
+          ./autogen.sh
+          ./configure --with-config=kernel \
+            --with-linux="$GITHUB_WORKSPACE/kernel-src" \
+            --with-linux-obj="$GITHUB_WORKSPACE/kernel-src"
+          make -j$(nproc) modules
+          sudo make modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/modules_root"
+          find "$GITHUB_WORKSPACE/modules_root" \( -name 'zfs.ko*' -o -name 'spl.ko*' \) -ls
+
+      - name: Package kernel modules (including OpenZFS)
+        run: |
+          set -euo pipefail
+          MODDIR=$(find modules_root/lib/modules -maxdepth 1 -mindepth 1 -type d | head -1)
           echo "Modules dir: ${MODDIR}"
-          sudo tar -czf ../out/kmods-${KERNEL_VERSION}.tar.gz -C "$(dirname "$MODDIR")" "$(basename "$MODDIR")"
-          ls -lh ../out
+          sudo tar -czf out/kmods-${KERNEL_VERSION}.tar.gz -C "$(dirname "$MODDIR")" "$(basename "$MODDIR")"
+          tar -tzf out/kmods-${KERNEL_VERSION}.tar.gz | grep -E 'zfs\.ko|spl\.ko' || true
+          ls -lh out
 
       - name: Extract original DTB and patch (25MHz TF + Mali-450 GPU)
         run: |
