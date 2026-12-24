@@ -72,6 +72,7 @@ CONFIG_QFMT_V2=y
 # fnOS storage pool (mdadm RAID1 single-device) + file monitor (fanotify) + zram
 CONFIG_MD=y
 CONFIG_BLK_DEV_MD=y
+CONFIG_MD_LINEAR=y
 CONFIG_MD_RAID0=y
 CONFIG_MD_RAID1=y
 CONFIG_MD_RAID10=y
