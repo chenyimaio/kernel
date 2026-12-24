@@ -50,6 +50,10 @@ jobs:
           echo "Kernel version: $(head -5 Makefile | tr '\n' ' ')"
           grep -q 'SUBLEVEL = 172' Makefile || echo "WARNING: upstream SUBLEVEL changed"
 
+      - name: Patch fnOS trimacl mount option into ext4 and btrfs
+        run: |
+          python3 kernel-fork/custom/patch-trimacl.py kernel-src
+
       - name: Generate kernel .config (rockchip_linux_defconfig + our fragment)
         run: |
           cd kernel-src
@@ -59,7 +63,8 @@ jobs:
           echo "=== Key config verification ==="
           for opt in CONFIG_ROCKCHIP_VOP2 CONFIG_ROCKCHIP_DW_HDMI CONFIG_BTRFS_FS \
                      CONFIG_MALI450 CONFIG_TASK_IO_ACCOUNTING CONFIG_DRM_FBDEV_EMULATION \
-                     CONFIG_FRAMEBUFFER_CONSOLE CONFIG_STMMAC_ETH CONFIG_MMC_SDHCI_OF_DWCMSHC; do
+                     CONFIG_FRAMEBUFFER_CONSOLE CONFIG_STMMAC_ETH CONFIG_MMC_SDHCI_OF_DWCMSHC \
+                     CONFIG_MD CONFIG_BLK_DEV_MD CONFIG_MD_RAID1 CONFIG_FANOTIFY CONFIG_ZRAM; do
             grep -E "^${opt}=" .config || { echo "MISSING ${opt}"; exit 1; }
           done
 
