@@ -229,8 +229,14 @@ static long do_faccessat(int dfd, const char __user *filename, int mode, int fla
 
 \tif (dfd == FNOS_AT_SYSCALL_IS_MOUNTPOINT && mode == 0)
 \t\treturn fnos_is_mountpoint(filename, flags);
-\tif (dfd == FNOS_AT_SYSCALL_IS_TRIMACL && mode == 0)
-\t\treturn -EOPNOTSUPP;
+\tif (dfd == FNOS_AT_SYSCALL_IS_TRIMACL && mode == 0) {
+\t\tstruct path tpath;
+\t\tint tres = user_path_at(AT_FDCWD, filename, LOOKUP_FOLLOW, &tpath);
+\t\tif (tres)
+\t\t\treturn 0;
+\t\tpath_put(&tpath);
+\t\treturn -EEXIST;
+\t}
 
 \tif (mode & ~S_IRWXO)\t/* where's F_OK, X_OK, W_OK, R_OK? */
 \t\treturn -EINVAL;
