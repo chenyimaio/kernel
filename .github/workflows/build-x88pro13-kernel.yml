@@ -53,10 +53,8 @@ jobs:
           echo "Kernel version: $(head -5 Makefile | tr '\n' ' ')"
           grep -q 'SUBLEVEL = 172' Makefile || echo "WARNING: upstream SUBLEVEL changed"
 
-      - name: Patch fnOS trimacl mount option into ext4 and btrfs
+      - name: Patch fnOS kernel compatibility (trimacl, xattrs, faccessat commands)
         run: |
-          python3 kernel-fork/custom/patch-trimacl.py kernel-src
-          python3 kernel-fork/custom/patch-fnos-mountpoint.py kernel-src
           python3 kernel-fork/custom/patch-fnos-kernel.py kernel-src
 
       - name: Generate kernel .config (rockchip_linux_defconfig + our fragment)
