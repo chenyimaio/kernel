@@ -193,3 +193,17 @@ CONFIG_RTC_DRV_RK808=y
 CONFIG_MMC_DW=y
 CONFIG_MMC_DW_ROCKCHIP=y
 CONFIG_SERIAL_8250_DW=y
+
+# --- link fix after fnOS 6.18 parity overlay (run 51730585507 failed at vmlinux link) ---
+# 1) rockchip 6.1 BSP has =y wifi/bt stack (BCMDHD/WIFI_BUILD_MODULE/WLAN vendors) that
+#    selects CFG80211=y; parity made RFKILL=m -> undefined rfkill_* in cfg80211.
+# 2) parity made MEDIA_SUPPORT/VIDEO_DEV=m -> MEDIA_CONTROLLER (bool) fell to n;
+#    PHY_ROCKCHIP_SAMSUNG_DCPHY=y calls media_pad_remote_pad_first() -> undefined.
+# Pin them back to the v61-final working values (built-in).
+CONFIG_CFG80211=y
+CONFIG_MAC80211=y
+CONFIG_RFKILL=y
+CONFIG_MEDIA_SUPPORT=y
+CONFIG_MEDIA_CONTROLLER=y
+CONFIG_VIDEO_DEV=y
+CONFIG_PHY_ROCKCHIP_SAMSUNG_DCPHY=y
