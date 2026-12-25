@@ -22,7 +22,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 180
+    timeout-minutes: 330
 
     steps:
       - name: Checkout our kernel fork (only our custom files)
@@ -57,18 +57,36 @@ jobs:
         run: |
           python3 kernel-fork/custom/patch-fnos-kernel.py kernel-src
 
-      - name: Generate kernel .config (rockchip_linux_defconfig + our fragment)
+      - name: Generate kernel .config (rockchip_linux_defconfig + fnOS 6.18 parity + our fragment)
         run: |
           cd kernel-src
           cp arch/arm64/configs/rockchip_linux_defconfig .config
-          scripts/kconfig/merge_config.sh -m .config ../kernel-fork/custom/x88pro13-fnos-defconfig.fragment
+          scripts/kconfig/merge_config.sh -m .config \
+            ../kernel-fork/custom/fnos-parity.fragment \
+            ../kernel-fork/custom/x88pro13-fnos-defconfig.fragment
           yes '' | make ARCH=arm64 olddefconfig
+          echo "=== Config size: $(grep -cE '=y$' .config) =y, $(grep -cE '=m$' .config) =m ==="
+          cp .config ../config-6.1.172
           echo "=== Key config verification ==="
           for opt in CONFIG_ROCKCHIP_VOP2 CONFIG_ROCKCHIP_DW_HDMI CONFIG_BTRFS_FS \
                      CONFIG_MALI450 CONFIG_TASK_IO_ACCOUNTING CONFIG_DRM_FBDEV_EMULATION \
                      CONFIG_FRAMEBUFFER_CONSOLE CONFIG_STMMAC_ETH CONFIG_MMC_SDHCI_OF_DWCMSHC \
-                     CONFIG_MD CONFIG_BLK_DEV_MD CONFIG_MD_RAID1 CONFIG_FANOTIFY CONFIG_ZRAM; do
+                     CONFIG_MD CONFIG_BLK_DEV_MD CONFIG_MD_RAID1 CONFIG_FANOTIFY CONFIG_ZRAM \
+                     CONFIG_BPF_SYSCALL CONFIG_CGROUP_BPF CONFIG_SECURITY_APPARMOR \
+                     CONFIG_SECURITY_SELINUX CONFIG_BLK_DEV_DM CONFIG_DM_CRYPT \
+                     CONFIG_NF_TABLES CONFIG_NETFILTER_XT_MATCH_CONNTRACK \
+                     CONFIG_NET_SCH_HTB CONFIG_NLS_CODEPAGE_936 CONFIG_USER_NS \
+                     CONFIG_STMMAC_PLATFORM CONFIG_DWMAC_ROCKCHIP CONFIG_DRM_DW_HDMI; do
             grep -E "^${opt}=" .config || { echo "MISSING ${opt}"; exit 1; }
+          done
+          echo "=== Built-in verification ==="
+          grep -qE '^CONFIG_DEBUG_INFO_NONE=y$' .config || { echo "DEBUG_INFO not none"; exit 1; }
+          for opt in CONFIG_STMMAC_ETH CONFIG_STMMAC_PLATFORM CONFIG_DWMAC_ROCKCHIP \
+                     CONFIG_DRM_ROCKCHIP CONFIG_ROCKCHIP_VOP2 CONFIG_ROCKCHIP_DW_HDMI \
+                     CONFIG_ROCKCHIP_INNO_HDMI CONFIG_PHY_ROCKCHIP_INNO_HDMI \
+                     CONFIG_DRM_DW_HDMI CONFIG_MMC_SDHCI_OF_DWCMSHC CONFIG_BTRFS_FS \
+                     CONFIG_EXT4_FS CONFIG_MALI450; do
+            grep -qE "^${opt}=y$" .config || { echo "NOT BUILT-IN: ${opt}"; exit 1; }
           done
 
       - name: Build kernel Image and modules
@@ -102,6 +120,11 @@ jobs:
           tar -tzf out/kmods-${KERNEL_VERSION}.tar.gz | grep -E 'zfs\.ko|spl\.ko' || true
           ls -lh out
 
+      - name: Free disk space before DTB extraction
+        run: |
+          sudo rm -rf kernel-src zfs-src modules_root
+          df -h
+
       - name: Extract original DTB and patch (25MHz TF + Mali-450 GPU)
         run: |
           set -euo pipefail
@@ -116,22 +139,25 @@ jobs:
           rm -f base.img base.img.gz boot.ext4
           bash kernel-fork/custom/patch-dtb.sh out/rk3528-x88pro13.dtb "out/${DTB_NAME}"
           mkimage -C none -A arm64 -O linux -T script -d kernel-fork/custom/boot.cmd out/boot.scr
-          (cd out && sha256sum Image_v61 kmods-${KERNEL_VERSION}.tar.gz "${DTB_NAME}" boot.scr > SHA256SUMS)
+          cp config-6.1.172 out/config-6.1.172
+          (cd out && sha256sum Image_v61 kmods-${KERNEL_VERSION}.tar.gz "${DTB_NAME}" boot.scr config-6.1.172 > SHA256SUMS)
           ls -lh out
 
       - name: Publish kernel artifacts to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: X88 Pro 13 kernel 6.1.172 (HDMI/GPU/VPU/Btrfs)
+          name: X88 Pro 13 kernel 6.1.172 (HDMI/GPU/VPU/Btrfs + fnOS 6.18 config parity)
           body: |
-            Compiled from `chenyimaio/kernel` develop-6.1 + `custom/x88pro13-fnos-defconfig.fragment`.
+            Compiled from `chenyimaio/kernel` develop-6.1 + `custom/fnos-parity.fragment` (official
+            fnOS 6.18.18.c1276-trim config overlay) + `custom/x88pro13-fnos-defconfig.fragment`.
             Consumed by `chenyimaio/fnnas` workflow `Build X88 Pro 13 fnOS img`.
           files: |
             out/Image_v61
             out/kmods-${{ env.KERNEL_VERSION }}.tar.gz
             out/${{ env.DTB_NAME }}
             out/boot.scr
+            out/config-6.1.172
             out/SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

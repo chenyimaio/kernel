@@ -4,11 +4,18 @@
 Applies:
   - `trimacl` mount option accepted on ext4 and btrfs
   - `system.trim_acl` and `system.trim_flags` xattr handlers on ext4/btrfs
-    (libtrimacl.so uses them for Windows ACLv2; accepting them prevents
-    "Operation not supported" / permission errors on /vol1)
-  - `faccessat(-21581, ...)` mountpoint query (libnfile.so is_mountpoint)
+    (libtrimacl.so uses them for Windows ACLv2):
+      * VFS strips the prefix and passes the suffix ("acl") to handler->get/set
+      * ext4: store suffix under EXT4_XATTR_INDEX_SYSTEM (e_name "acl"),
+        same layout as the official fnOS kernel (no "system.trim_" prefix
+        inside the index-based name)
+      * btrfs: btrfs_getxattr()/btrfs_setxattr_trans() expect the full name,
+        so rebuild it with xattr_full_name(handler, name) -> "system.trim_acl"
+  - `faccessat(-21581, ...)` mountpoint query (libnfile.so is_mountpoint):
+    0 = not a mount point, nonzero = is a mount point
   - `faccessat(-21582, ...)` trimacl support query (libtrimacl.so
-    is_support_trimacl)
+    is_support_trimacl): 1 = trimacl supported, 0 = not supported
+    (positive nonzero is required; -1 causes fnOS service exception)
 """
 import pathlib
 import sys
@@ -81,32 +88,33 @@ extern const struct xattr_handler ext4_fnos_trim_xattr_handler;
     s = replace_once(s, "const struct xattr_handler ext4_xattr_trusted_handler = {\n",
                      """static int
 ext4_fnos_trim_xattr_get(const struct xattr_handler *handler,
-\t\t\t struct dentry *unused, struct inode *inode,
-\t\t\t const char *name, void *buffer, size_t size)
+			 struct dentry *unused, struct inode *inode,
+			 const char *name, void *buffer, size_t size)
 {
-\tif (!capable(CAP_SYS_ADMIN))
-\t\treturn -EPERM;
-\treturn ext4_xattr_get(inode, EXT4_XATTR_INDEX_SYSTEM,
-\t\t\t      xattr_full_name(handler, name), buffer, size);
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+	/* VFS passes the name suffix after "system.trim_" (e.g. "acl"). */
+	return ext4_xattr_get(inode, EXT4_XATTR_INDEX_SYSTEM,
+			      name, buffer, size);
 }
 
 static int
 ext4_fnos_trim_xattr_set(const struct xattr_handler *handler,
-\t\t\t struct user_namespace *mnt_userns,
-\t\t\t struct dentry *unused, struct inode *inode,
-\t\t\t const char *name, const void *value,
-\t\t\t size_t size, int flags)
+			 struct user_namespace *mnt_userns,
+			 struct dentry *unused, struct inode *inode,
+			 const char *name, const void *value,
+			 size_t size, int flags)
 {
-\tif (!capable(CAP_SYS_ADMIN))
-\t\treturn -EPERM;
-\treturn ext4_xattr_set(inode, EXT4_XATTR_INDEX_SYSTEM,
-\t\t\t      xattr_full_name(handler, name), value, size, flags);
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+	return ext4_xattr_set(inode, EXT4_XATTR_INDEX_SYSTEM,
+			      name, value, size, flags);
 }
 
 const struct xattr_handler ext4_fnos_trim_xattr_handler = {
-\t.prefix = "system.trim_",
-\t.get = ext4_fnos_trim_xattr_get,
-\t.set = ext4_fnos_trim_xattr_set,
+	.prefix = "system.trim_",
+	.get = ext4_fnos_trim_xattr_get,
+	.set = ext4_fnos_trim_xattr_set,
 };
 
 const struct xattr_handler ext4_xattr_trusted_handler = {
@@ -123,42 +131,40 @@ const struct xattr_handler ext4_xattr_trusted_handler = {
                      "\t&ext4_fnos_trim_xattr_handler,\n\tNULL\n", "ext4 xattr handlers")
     p.write_text(s)
 
-    # btrfs: xattr_full_name() prepends handler->prefix to `name`, so a
-    # "system.trim_" prefix handler would store "system.trim_system.trim_acl".
-    # Rewrite the full name back to "system.trim_*" in dedicated callbacks.
     p = root / "fs/btrfs/xattr.c"
     s = p.read_text()
     s = replace_once(s, "const struct xattr_handler *btrfs_xattr_handlers[] = {\n",
                      """static int btrfs_fnos_trim_xattr_get(const struct xattr_handler *handler,
-\t\t\t\t     struct dentry *unused, struct inode *inode,
-\t\t\t\t     const char *name, void *buffer, size_t size)
+				     struct dentry *unused, struct inode *inode,
+				     const char *name, void *buffer, size_t size)
 {
-\tif (!capable(CAP_SYS_ADMIN))
-\t\treturn -EPERM;
-\treturn btrfs_getxattr(inode, xattr_full_name(handler, name), buffer, size);
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+	/* btrfs stores full xattr names: rebuild "system.trim_<suffix>". */
+	return btrfs_getxattr(inode, xattr_full_name(handler, name), buffer, size);
 }
 
 static int btrfs_fnos_trim_xattr_set(const struct xattr_handler *handler,
-\t\t\t\t     struct user_namespace *mnt_userns,
-\t\t\t\t     struct dentry *unused, struct inode *inode,
-\t\t\t\t     const char *name, const void *buffer,
-\t\t\t\t     size_t size, int flags)
+				     struct user_namespace *mnt_userns,
+				     struct dentry *unused, struct inode *inode,
+				     const char *name, const void *buffer,
+				     size_t size, int flags)
 {
-\tif (!capable(CAP_SYS_ADMIN))
-\t\treturn -EPERM;
-\tif (btrfs_root_readonly(BTRFS_I(inode)->root))
-\t\treturn -EROFS;
-\treturn btrfs_setxattr_trans(inode, xattr_full_name(handler, name), buffer, size, flags);
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+	if (btrfs_root_readonly(BTRFS_I(inode)->root))
+		return -EROFS;
+	return btrfs_setxattr_trans(inode, xattr_full_name(handler, name), buffer, size, flags);
 }
 
 static const struct xattr_handler btrfs_fnos_trim_xattr_handler = {
-\t.prefix = "system.trim_",
-\t.get = btrfs_fnos_trim_xattr_get,
-\t.set = btrfs_fnos_trim_xattr_set,
+	.prefix = "system.trim_",
+	.get = btrfs_fnos_trim_xattr_get,
+	.set = btrfs_fnos_trim_xattr_set,
 };
 
 const struct xattr_handler *btrfs_xattr_handlers[] = {
-\t&btrfs_fnos_trim_xattr_handler,
+	&btrfs_fnos_trim_xattr_handler,
 """, "btrfs xattr handlers")
     p.write_text(s)
 
@@ -233,9 +239,9 @@ static long do_faccessat(int dfd, const char __user *filename, int mode, int fla
 \t\tstruct path tpath;
 \t\tint tres = user_path_at(AT_FDCWD, filename, LOOKUP_FOLLOW, &tpath);
 \t\tif (tres)
-\t\t\treturn 0;
+\t\t\treturn 0; /* nonexistent path: not trimacl */
 \t\tpath_put(&tpath);
-\t\treturn -EEXIST;
+\t\treturn 1; /* positive nonzero = trimacl supported */
 \t}
 
 \tif (mode & ~S_IRWXO)\t/* where's F_OK, X_OK, W_OK, R_OK? */
