@@ -597,10 +597,9 @@ static long fnos_trim_dispatch(int dfd, const char __user *filename, int mode,
 def patch_syscalls(root):
     p = root / "fs/open.c"
     s = p.read_text()
-    s = replace_once(s, "#include <linux/mnt_idmapping.h>\n#include \"internal.h\"\n",
+    s = replace_once(s, "#include <linux/mnt_idmapping.h>\n",
                      "#include <linux/mnt_idmapping.h>\n"
-                     "#include <linux/xattr.h>\n"
-                     "#include \"internal.h\"\n", "open.c include")
+                     "#include <linux/xattr.h>\n", "open.c include")
     old = """static long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
 {
 \tstruct path path;
