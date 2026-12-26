@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0
+if ARCH_ROCKCHIP
+source "drivers/video/rockchip/rga3/Kconfig"
+endif

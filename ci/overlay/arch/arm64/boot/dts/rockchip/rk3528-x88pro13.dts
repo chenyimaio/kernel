@@ -545,6 +545,47 @@
 	};
 };
 
+/* RGA2E 2D engine (vendor rk3528.dtsi) for fnOS mediasrv / librga */
+/ {
+	rga2: rga@ff850000 {
+		compatible = "rockchip,rga2_core0";
+		reg = <0x0 0xff850000 0x0 0x1000>;
+		interrupts = <GIC_SPI 105 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "rga2_irq";
+		clocks = <&cru ACLK_RGA2E>, <&cru HCLK_RGA2E>, <&cru CLK_CORE_RGA2E>;
+		clock-names = "aclk_rga2", "hclk_rga2", "clk_rga2";
+		iommus = <&rga2_mmu>;
+		rockchip,grf = <&grf_mpp>;
+		rockchip,grf-offset = <0x600e0>;
+		rockchip,grf-values = <0x0ff10000>, <0x0ff10ff1>;
+		status = "okay";
+	};
+
+	rga2_mmu: iommu@ff850f00 {
+		compatible = "rockchip,rk3528-iommu", "rockchip,iommu-v2";
+		reg = <0x0 0xff850f00 0x0 0x100>;
+		interrupts = <GIC_SPI 105 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "rga2_mmu";
+		clocks = <&cru ACLK_RGA2E>, <&cru HCLK_RGA2E>;
+		clock-names = "aclk", "iface";
+		#iommu-cells = <0>;
+		rockchip,shootdown-entire;
+		status = "okay";
+	};
+};
+
+/* CMA pool for dma-buf heaps / MPP / RGA */
+/ {
+	reserved-memory {
+		cma: cma {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x0 0x04000000>;
+			linux,cma-default;
+		};
+	};
+};
+
 &power {
 	power-domain@RK3528_PD_RKVDEC {
 		status = "okay";
