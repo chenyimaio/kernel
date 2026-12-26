@@ -651,9 +651,18 @@ int mpp_iommu_dev_activate(struct mpp_iommu_info *info, struct mpp_dev *dev)
 		ret = -EINVAL;
 	} else {
 		info->dev_active = dev;
-		/* switch domain pagefault handler and arg depending on device */
-		iommu_set_fault_handler(info->domain, dev->fault_handler ?
-					dev->fault_handler : mpp_iommu_handle, dev);
+		/*
+		 * Linux 6.18: fault handler is unioned with iova_cookie and
+		 * iommu_set_fault_handler() rejects domains that already carry
+		 * a DMA cookie (WARN_ON + no-op). MPP shares the device's
+		 * default DMA domain, so only install the debug handler when
+		 * the domain has no cookie; rockchip-iommu still reports and
+		 * clears real page faults itself.
+		 */
+		if (info->domain &&
+		    info->domain->cookie_type == IOMMU_COOKIE_NONE)
+			iommu_set_fault_handler(info->domain, dev->fault_handler ?
+						dev->fault_handler : mpp_iommu_handle, dev);
 
 		dev_dbg(info->dev, "activate -> %p %s\n", dev, dev_name(dev->dev));
 	}
