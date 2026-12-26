@@ -701,10 +701,14 @@ int mpp_iommu_reserve_iova(struct mpp_iommu_info *info, dma_addr_t iova, size_t 
 
 	cookie = (struct mpp_iommu_dma_cookie *)domain->iova_cookie;
 	iovad = &cookie->iovad;
+	dev_info(info->dev, "DBG: reserve_iova: dom_type=0x%x cookie_type=%d cookie=%px granule=%lu start_pfn=0x%lx\n",
+		 domain->type, domain->cookie_type, domain->iova_cookie,
+		 iovad->granule, iovad->start_pfn);
 
 	/* iova will be freed automatically by put_iova_domain() */
 	pfn_lo = iova_pfn(iovad, iova);
 	pfn_hi = iova_pfn(iovad, iova + size - 1);
+	dev_info(info->dev, "DBG: reserve_iova: pfn_lo=0x%lx pfn_hi=0x%lx\n", pfn_lo, pfn_hi);
 	if (!reserve_iova(iovad, pfn_lo, pfn_hi))
 		return -EINVAL;
 

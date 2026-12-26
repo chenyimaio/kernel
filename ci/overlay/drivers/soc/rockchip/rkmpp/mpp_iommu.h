@@ -16,14 +16,15 @@
 #include <linux/interrupt.h>
 #include <linux/iova.h>
 
-enum iommu_dma_cookie_type {
-	IOMMU_DMA_IOVA_COOKIE,
-	IOMMU_DMA_MSI_COOKIE,
-};
-
-/* Keep in mind: member order must keep align with struct iommu_dma_cookie */
+/*
+ * Mainline 6.18 struct iommu_dma_cookie (drivers/iommu/dma-iommu.c) starts
+ * directly with "struct iova_domain iovad;" -- the old vendor 'type' member
+ * was removed and the cookie type now lives in struct iommu_domain.
+ * Keep this layout aligned, otherwise &cookie->iovad points into the middle
+ * of the real iova_domain and reserve_iova() walks garbage rbtree nodes with
+ * IRQs disabled (hard hang / RCU stall).
+ */
 struct mpp_iommu_dma_cookie {
-	enum iommu_dma_cookie_type type;
 	/* Full allocator for IOMMU_DMA_IOVA_COOKIE */
 	struct iova_domain iovad;
 };

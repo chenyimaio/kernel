@@ -1885,8 +1885,10 @@ static int rkvdec2_alloc_rcbbuf(struct platform_device *pdev, struct rkvdec2_dev
 		dev_err(dev, "rcb_size invalid.\n");
 		return -EINVAL;
 	}
+	dev_info(dev, "DBG: rcb: iova=%pad size=%u, reserve_iova...\n", &iova, rcb_size);
 	/* alloc reserve iova for rcb */
 	ret = mpp_iommu_reserve_iova(dec->mpp.iommu_info, iova, rcb_size);
+	dev_info(dev, "DBG: rcb: reserve_iova ret=%d\n", ret);
 	if (ret) {
 		dev_err(dev, "alloc rcb iova error.\n");
 		return ret;
@@ -1916,7 +1918,10 @@ static int rkvdec2_alloc_rcbbuf(struct platform_device *pdev, struct rkvdec2_dev
 	sram_size = rcb_size < sram_size ? rcb_size : sram_size;
 	/* iova map to sram */
 	domain = dec->mpp.iommu_info->domain;
+	dev_info(dev, "DBG: rcb: iommu_map sram_start=%pa size=%u domain=%px...\n",
+		 &sram_start, sram_size, domain);
 	ret = iommu_map(domain, iova, sram_start, sram_size, IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
+	dev_info(dev, "DBG: rcb: iommu_map ret=%d\n", ret);
 	if (ret) {
 		dev_err(dev, "sram iommu_map error.\n");
 		return ret;
