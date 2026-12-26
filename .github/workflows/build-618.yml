@@ -38,12 +38,26 @@ jobs:
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
       - name: Build Image + dtbs + modules
         run: cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="-Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration" -j$(nproc) Image dtbs modules
+      - name: Build OpenZFS 2.4.1 modules for 6.18.65
+        run: |
+          set -eo pipefail
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool pkg-config uuid-dev libblkid-dev libssl-dev libelf-dev libaio-dev zlib1g-dev libudev-dev libtirpc-dev
+          curl -fL --retry 3 -o zfs.tar.gz https://github.com/openzfs/zfs/releases/download/zfs-2.4.1/zfs-2.4.1.tar.gz
+          tar xzf zfs.tar.gz
+          cd zfs-2.4.1
+          ./configure --with-config=kernel --with-linux="$(pwd)/../linux" --with-linux-obj="$(pwd)/../linux"
+          make -j$(nproc)
+          ls -lh module/zfs.ko module/spl.ko
       - name: Package
         run: |
           mkdir -p out && cp linux/arch/arm64/boot/Image out/Image-6.18.65-x88pro13 && cp linux/arch/arm64/boot/dts/rockchip/rk3528-x88pro13.dtb out/ && cp linux/.config out/config-6.18.65-x88pro13
           rm -rf modstage
           cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- INSTALL_MOD_PATH=$(pwd)/../modstage INSTALL_MOD_STRIP=1 modules_install
-          cd .. && tar -C modstage -cJf out/modules-6.18.65-x88pro13.tar.xz lib/modules
+          cd ..
+          mkdir -p modstage/lib/modules/6.18.65/updates/zfs
+          cp zfs-2.4.1/module/zfs.ko zfs-2.4.1/module/spl.ko modstage/lib/modules/6.18.65/updates/zfs/
+          depmod -b "$(pwd)/modstage" 6.18.65
+          tar -C modstage -cJf out/modules-6.18.65-x88pro13.tar.xz lib/modules
           cd out && zip -r ../x88pro13-kernel-6.18.65.zip .
       - name: Release
         env:

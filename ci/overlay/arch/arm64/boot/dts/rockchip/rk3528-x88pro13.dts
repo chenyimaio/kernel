@@ -3,7 +3,7 @@
  * X88 Pro 13 (RK3528) board device tree — mainline 6.18
  *
  * Board facts taken from the vendor fnOS 6.18 DTB (decompiled):
- *   - TF card on sdmmc (mmc0), eMMC on sdhci (mmc1, left disabled)
+ *   - TF card on sdmmc (mmc0), eMMC on sdhci (mmc1, enabled, from vendor DTB)
  *   - Ethernet on gmac1 (rgmii-rxid, PHY addr 1, reset GPIO4_B5 active low)
  *   - vdd_cpu / vdd_logic from PWM1 / PWM2 (inverted, 5us period)
  *   - HDMI: VOP2 + dw-hdmi + inno-hdmi PHY (nodes from hdmi overlay v4)
@@ -287,6 +287,18 @@
 	sd-uhs-sdr104;
 	vqmmc-supply = <&vccio_sd>;
 	vmmc-supply = <&vcc_sd>;
+	status = "okay";
+};
+
+/* eMMC (mmc1, sdhci) — properties from vendor fnOS 6.18 DTB */
+&sdhci {
+	bus-width = <8>;
+	no-sd;
+	no-sdio;
+	non-removable;
+	mmc-hs400-1_8v;
+	mmc-hs400-enhanced-strobe;
+	fixed-emmc-driver-type = <4>;
 	status = "okay";
 };
 
