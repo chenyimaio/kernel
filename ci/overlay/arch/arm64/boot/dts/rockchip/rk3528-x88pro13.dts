@@ -463,6 +463,7 @@
 		clocks = <&cru ACLK_RKVDEC>, <&cru HCLK_RKVDEC>,
 			 <&cru CLK_HEVC_CA_RKVDEC>;
 		clock-names = "aclk", "iface", "clk_hevc_cabac";
+		power-domains = <&power RK3528_PD_RKVDEC>;
 		#iommu-cells = <0>;
 		rockchip,shootdown-entire;
 		status = "okay";
@@ -500,6 +501,7 @@
 		interrupt-names = "rkvenc_mmu";
 		clocks = <&cru ACLK_RKVENC>, <&cru HCLK_RKVENC>;
 		clock-names = "aclk", "iface";
+		power-domains = <&power RK3528_PD_RKVENC>;
 		#iommu-cells = <0>;
 		rockchip,shootdown-entire;
 		status = "okay";
@@ -536,6 +538,7 @@
 		interrupt-names = "vdpu_mmu";
 		clocks = <&cru ACLK_VPU>, <&cru HCLK_VPU>;
 		clock-names = "aclk", "iface";
+		power-domains = <&power RK3528_PD_VPU>;
 		#iommu-cells = <0>;
 		rockchip,shootdown-entire;
 		status = "okay";
