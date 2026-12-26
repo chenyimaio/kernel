@@ -529,8 +529,8 @@ static long fnos_trim_sys_faccessat(const char __user *arg, int mode, int flags)
 		if (plen < 0)
 			strcpy(pbuf, "?");
 		else
-			pbuf[plen] = '\0';
-		pr_info("fnos_trim_faccessat: uid=%u cur=%d mode=%d flags=%d gids=%u ret=%ld path=%s\n",
+			pbuf[plen] = '\\0';
+		pr_info("fnos_trim_faccessat: uid=%u cur=%d mode=%d flags=%d gids=%u ret=%ld path=%s\\n",
 			ta.uid, (int)is_current, mode, flags, gid_count, res,
 			pbuf);
 	}
