@@ -1,0 +1,228 @@
+fnOS nodes: 584, mainline nodes: 241
+
+===== NODES ONLY IN fnOS (top-level group) =====
+/__symbols__                                                            
+/acodec-sound                                                          "simple-audio-card" ["okay"]
+/acodec@ffe10000                                                       "rockchip,rk3528-codec" ["okay"]
+/adc-keys                                                              "adc-keys" ["okay"]
+/arm-pmu                                                               "arm,cortex-a53-pmu" 
+/avsd_plus@ff7c1000                                                    "rockchip,avs-plus-decoder" ["okay"]
+/chosen                                                                 
+/clock-controller@ff4a0000                                             "rockchip,rk3528-cru" 
+/clocks                                                                "simple-bus" 
+/cpu0-opp-table                                                        "operating-points-v2" 
+/cpuinfo                                                               "rockchip,cpuinfo" 
+/cpus/cpu@0                                                            "arm,cortex-a53" 
+/cpus/cpu@1                                                            "arm,cortex-a53" 
+/cpus/cpu@2                                                            "arm,cortex-a53" 
+/cpus/cpu@3                                                            "arm,cortex-a53" 
+/cpus/idle-states                                                       
+/crypto@ffc40000                                                       "rockchip,crypto-v4" ["okay"]
+/dc-12v                                                                "regulator-fixed" 
+/debug@ff190000                                                        "rockchip,debug" 
+/dfi@ff930000                                                          "rockchip,rk3528-dfi" ["okay"]
+/display-subsystem                                                     "rockchip,display-subsystem" ["okay"]
+/dma-controller@ffd60000                                               "arm,pl330\0arm,primecell" 
+/dmc                                                                   "rockchip,rk3528-dmc" ["okay"]
+/dmc-opp-table                                                         "operating-points-v2" 
+/ethernet@ffbd0000                                                     "rockchip,rk3528-gmac\0snps,dwmac-4.20a" ["disabled"]
+/ethernet@ffbe0000                                                     "rockchip,rk3528-gmac\0snps,dwmac-4.20a" ["okay"]
+/fiq-debugger                                                          "rockchip,fiq-debugger" ["disabled"]
+/firmware/scmi                                                         "arm,scmi-smc" 
+/gpio-leds                                                             "gpio-leds" 
+/gpu-bus                                                               "rockchip,rk3528-bus" ["disabled"]
+/gpu-bus-opp-table                                                     "operating-points-v2" 
+/gpu-opp-table                                                         "operating-points-v2" 
+/gpu@ff700000                                                          "arm,mali-450" ["okay"]
+/hdcp2@ff8c0000                                                        "rockchip,rk3528-hdmi-hdcp2" ["disabled"]
+/hdmi-sound                                                            "rockchip,hdmi" ["okay"]
+/hdmi@ff8d0000                                                         "rockchip,rk3528-dw-hdmi" ["okay"]
+/hdmiphy@ffe00000                                                      "rockchip,rk3528-hdmi-phy" ["okay"]
+/hwspinlock@ffd70000                                                   "rockchip,hwspinlock" ["disabled"]
+/i2c@ffa50000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa58000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["okay"]
+/i2c@ffa60000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa68000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa70000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa78000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa80000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/i2c@ffa88000                                                          "rockchip,rk3528-i2c\0rockchip,rk3399-i2c" ["disabled"]
+/iep@ff860000                                                          "rockchip,iep-v2" ["okay"]
+/interrupt-controller@fed01000                                         "arm,gic-400" 
+/iommu@ff740800                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff78f000                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff7c0800                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff847e00                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff850f00                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff860800                                                        "rockchip,iommu-v2" ["okay"]
+/iommu@ff870480                                                        "rockchip,iommu-v2" ["okay"]
+/jpegd@ff870000                                                        "rockchip,rkv-jpeg-decoder-v1" ["okay"]
+/mailbox@ff630000                                                      "rockchip,rk3528-mailbox\0rockchip,rk3368-mailbox" ["disabled"]
+/mmc@ffbf0000                                                          "rockchip,rk3528-dwcmshc" ["okay"]
+/mmc@ffc10000                                                          "rockchip,rk3528-dw-mshc\0rockchip,rk3288-dw-mshc" ["okay"]
+/mmc@ffc20000                                                          "rockchip,rk3528-dw-mshc\0rockchip,rk3288-dw-mshc" ["disabled"]
+/mmc@ffc30000                                                          "rockchip,rk3528-dw-mshc\0rockchip,rk3288-dw-mshc" ["okay"]
+/mpp-srv                                                               "rockchip,mpp-service" ["okay"]
+/otp@ffce0000                                                          "rockchip,rk3528-otp" 
+/pcie@fe4f0000                                                         "rockchip,rk3528-pcie\0snps,dw-pcie" ["disabled"]
+/pdm@ffbb0000                                                          "rockchip,rk3528-pdm\0rockchip,rk3568-pdm" ["disabled"]
+/phy@ffdc0000                                                          "rockchip,rk3528-naneng-combphy" ["okay"]
+/pinctrl                                                               "rockchip,rk3528-pinctrl" 
+/power-management@ff600000                                             "rockchip,rk3528-pmu\0syscon\0simple-mfd" 
+/pwm@ffa90000                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["disabled"]
+/pwm@ffa90010                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["okay"]
+/pwm@ffa90020                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["okay"]
+/pwm@ffa90030                                                          "rockchip,remotectl-pwm" ["okay"]
+/pwm@ffa98000                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["disabled"]
+/pwm@ffa98010                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["disabled"]
+/pwm@ffa98020                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["disabled"]
+/pwm@ffa98030                                                          "rockchip,rk3528-pwm\0rockchip,rk3328-pwm" ["disabled"]
+/qos@ff200000                                                          "syscon" 
+/qos@ff200080                                                          "syscon" 
+/qos@ff200100                                                          "syscon" 
+/qos@ff200200                                                          "syscon" 
+/qos@ff200280                                                          "syscon" 
+/qos@ff200300                                                          "syscon" 
+/qos@ff200380                                                          "syscon" 
+/qos@ff210000                                                          "syscon" 
+/qos@ff210080                                                          "syscon" 
+/qos@ff220000                                                          "syscon" 
+/qos@ff220080                                                          "syscon" 
+/qos@ff240000                                                          "syscon" 
+/qos@ff250000                                                          "syscon" 
+/qos@ff260000                                                          "syscon" 
+/qos@ff270000                                                          "syscon" 
+/qos@ff270080                                                          "syscon" 
+/qos@ff270100                                                          "syscon" 
+/qos@ff270200                                                          "syscon" 
+/qos@ff270280                                                          "syscon" 
+/qos@ff270300                                                          "syscon" 
+/qos@ff270380                                                          "syscon" 
+/qos@ff270480                                                          "syscon" 
+/qos@ff270500                                                          "syscon" 
+/qos@ff280000                                                          "syscon" 
+/qos@ff280080                                                          "syscon" 
+/qos@ff280100                                                          "syscon" 
+/qos@ff280180                                                          "syscon" 
+/qos@ff280200                                                          "syscon" 
+/qos@ff280280                                                          "syscon" 
+/qos@ff280300                                                          "syscon" 
+/qos@ff280380                                                          "syscon" 
+/qos@ff280400                                                          "syscon" 
+/reserved-memory/drm-cubic-lut@0                                       "rockchip,drm-cubic-lut" 
+/reserved-memory/drm-logo@0                                            "rockchip,drm-logo" 
+/reserved-memory/ramoops@110000                                        "ramoops" 
+/rga@ff850000                                                          "rockchip,rga2_core0" ["okay"]
+/rkvdec@ff740100                                                       "rockchip,rkv-decoder-rk3528\0rockchip,rkv-decoder-v2" ["okay"]
+/rkvenc@ff780000                                                       "rockchip,rkv-encoder-rk3528\0rockchip,rkv-encoder-v2" ["okay"]
+/rkvtunnel                                                             "rockchip,video-tunnel" ["okay"]
+/rng@ffc50000                                                          "rockchip,rkrng" ["okay"]
+/rockchip-suspend                                                      "rockchip,pm-rk3528" ["okay"]
+/rockchip-system-monitor                                               "rockchip,system-monitor" ["okay"]
+/sai@ffb70000                                                          "rockchip,rk3528-sai\0rockchip,sai-v1" ["okay"]
+/sai@ffb80000                                                          "rockchip,rk3528-sai\0rockchip,sai-v1" ["disabled"]
+/sai@ffb90000                                                          "rockchip,rk3528-sai\0rockchip,sai-v1" ["okay"]
+/sai@ffba0000                                                          "rockchip,rk3528-sai\0rockchip,sai-v1" ["disabled"]
+/saradc@ffae0000                                                       "rockchip,rk3528-saradc" ["okay"]
+/scmi-shmem@10f000                                                     "arm,scmi-shmem" 
+/sdio-pwrseq                                                           "mmc-pwrseq-simple" 
+/secure-otp                                                            "rockchip,secure-otp" ["disabled"]
+/serial@ff9f0000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["okay"]
+/serial@ff9f8000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/serial@ffa00000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["okay"]
+/serial@ffa08000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/serial@ffa10000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/serial@ffa18000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/serial@ffa20000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/serial@ffa28000                                                       "rockchip,rk3528-uart\0snps,dw-apb-uart" ["disabled"]
+/skykirin-led                                                          "skykirin-ht1628" ["okay"]
+/spdif-out                                                             "linux,spdif-dit" ["okay"]
+/spdif-sound                                                           "simple-audio-card" ["okay"]
+/spdif@ffbc0000                                                        "rockchip,rk3528-spdif\0rockchip,rk3568-spdif" ["okay"]
+/spi@ff9c0000                                                          "rockchip,rk3066-spi" ["disabled"]
+/spi@ff9d0000                                                          "rockchip,rk3066-spi" ["disabled"]
+/spi@ffc00000                                                          "rockchip,sfc" ["disabled"]
+/sram@fe480000                                                         "mmio-sram" 
+/syscon@ff300000                                                       "rockchip,rk3528-grf\0syscon\0simple-mfd" 
+/syscon@ff540000                                                       "rockchip,rk3528-ioc-grf\0syscon" 
+/thermal-zones/soc-thermal                                              
+/timer@ffab0000                                                        "rockchip,rk3528-timer\0rockchip,rk3288-timer" 
+/tsadc@ffad0000                                                        "rockchip,rk3528-tsadc" ["okay"]
+/tve@ff880000                                                          "rockchip,rk3528-tve" ["disabled"]
+/usb2-phy@ffdf0000                                                     "rockchip,rk3528-usb2phy" ["okay"]
+/usb@ff100000                                                          "generic-ehci" ["okay"]
+/usb@ff140000                                                          "generic-ohci" ["okay"]
+/usbdrd                                                                "rockchip,rk3528-dwc3\0rockchip,rk3399-dwc3" ["okay"]
+/vcc-3v3-s3                                                            "regulator-fixed" 
+/vcc-ddr-s3                                                            "regulator-fixed" 
+/vcc-sd                                                                "regulator-fixed" 
+/vcc5v0-host-regulator                                                 "regulator-fixed" 
+/vcc5v0-sys                                                            "regulator-fixed" 
+/vccio-sd                                                              "regulator-gpio" 
+/vdd-0v9-s3                                                            "regulator-fixed" 
+/vdd-1v8-s3                                                            "regulator-fixed" 
+/vdd-cpu                                                               "pwm-regulator" ["okay"]
+/vdd-logic                                                             "pwm-regulator" ["okay"]
+/vdpp@ff861000                                                         "rockchip,vdpp-v1" ["okay"]
+/vdpu@ff7c0400                                                         "rockchip,vpu-decoder-v2" ["okay"]
+/vop@ff840000                                                          "rockchip,rk3528-vop" ["okay"]
+/watchdog@ffac0000                                                     "snps,dw-wdt" ["disabled"]
+/wireless-bluetooth                                                    "bluetooth-platdata" ["okay"]
+/wireless-wlan                                                         "wlan-platdata" ["okay"]
+
+===== NODES ONLY IN MAINLINE =====
+/cpu_opp_table: opp-table-cpu                                          "operating-points-v2"
+/cpus/cpu0: cpu@0                                                      "arm,cortex-a53"
+/cpus/cpu1: cpu@1                                                      "arm,cortex-a53"
+/cpus/cpu2: cpu@2                                                      "arm,cortex-a53"
+/cpus/cpu3: cpu@3                                                      "arm,cortex-a53"
+/firmware/scmi: scmi                                                   "arm,scmi-smc"
+/gmac0_clk: clock-gmac50m                                              "fixed-clock"
+/gpu_opp_table: opp-table-gpu                                          "operating-points-v2"
+/pinctrl: pinctrl                                                      "rockchip,rk3528-pinctrl"
+/reserved-memory/scmi_shmem: shmem@10f000                              "arm,scmi-shmem"
+/soc                                                                   "simple-bus"
+/thermal-zones/soc_thermal: soc-thermal                                
+/xin24m: clock-xin24m                                                  "fixed-clock"
+
+===== COMMON NODES WITH PROPERTY DIFFS =====
+--- /
+    compatible             mainline="rockchip,rk3528" | fnos="hugsun,x88pro13\0rockchip,rk3528"
+    interrupt-parent       mainline=<&gic> | fnos=<0x01>
+    model                  mainline=<absent> | fnos="X88 Pro 13"
+--- /aliases
+    ethernet0              mainline=<absent> | fnos="/ethernet@ffbe0000"
+    ethernet1              mainline=<absent> | fnos="/ethernet@ffbe0000"
+    i2c0                   mainline=<absent> | fnos="/i2c@ffa50000"
+    i2c1                   mainline=<absent> | fnos="/i2c@ffa58000"
+    i2c2                   mainline=<absent> | fnos="/i2c@ffa60000"
+    i2c3                   mainline=<absent> | fnos="/i2c@ffa68000"
+    i2c4                   mainline=<absent> | fnos="/i2c@ffa70000"
+    i2c5                   mainline=<absent> | fnos="/i2c@ffa78000"
+    i2c6                   mainline=<absent> | fnos="/i2c@ffa80000"
+    i2c7                   mainline=<absent> | fnos="/i2c@ffa88000"
+    mmc0                   mainline=<absent> | fnos="/mmc@ffc30000"
+    mmc1                   mainline=<absent> | fnos="/mmc@ffbf0000"
+    serial0                mainline=<absent> | fnos="/serial@ff9f0000"
+    serial1                mainline=<absent> | fnos="/serial@ff9f8000"
+    serial2                mainline=<absent> | fnos="/serial@ffa00000"
+    serial3                mainline=<absent> | fnos="/serial@ffa08000"
+    serial4                mainline=<absent> | fnos="/serial@ffa10000"
+    serial5                mainline=<absent> | fnos="/serial@ffa18000"
+    serial6                mainline=<absent> | fnos="/serial@ffa20000"
+    serial7                mainline=<absent> | fnos="/serial@ffa28000"
+    spi0                   mainline=<absent> | fnos="/spi@ff9c0000"
+    spi1                   mainline=<absent> | fnos="/spi@ff9d0000"
+    spi2                   mainline=<absent> | fnos="/spi@ffc00000"
+--- /cpus/cpu-map/cluster0/core0
+    cpu                    mainline=<&cpu0> | fnos=<0x03>
+--- /cpus/cpu-map/cluster0/core1
+    cpu                    mainline=<&cpu1> | fnos=<0x04>
+--- /cpus/cpu-map/cluster0/core2
+    cpu                    mainline=<&cpu2> | fnos=<0x05>
+--- /cpus/cpu-map/cluster0/core3
+    cpu                    mainline=<&cpu3> | fnos=<0x06>
+--- /psci
+    compatible             mainline="arm,psci-1.0", "arm,psci-0.2" | fnos="arm,psci-1.0"
+--- /timer
+    interrupts             mainline=<0x01 0x0d 0xf08>, <0x01 0x0e 0xf08>, <0x01 0x0b 0xf08>, <0x01 0x0a 0xf08> | fnos=<0x01 0x0d 0xf08 0x01 0x0e 0xf08 0x01 0x0b 0xf08 0x01 0x0a 0xf08>
