@@ -616,3 +616,8 @@
 		<125000000>,
 		<500000000>;
 };
+
+/* TSADC 模拟校准/TSEN 使能寄存器在 GRF@ff300000（不是 VPU GRF） */
+&tsadc {
+	rockchip,grf = <&grf_mpp>;
+};
