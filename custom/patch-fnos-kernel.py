@@ -18,7 +18,7 @@ Applies:
       dirfd=-21584  trim_syscall_set_external_disk_access(mode)
       dirfd=-21583  trim_syscall_get_external_disk_access()
       dirfd=-21582  trim_syscall_is_trimacl(path)   -> 1/0 (volume root xattr)
-      dirfd=-21581  trim_syscall_is_mountpoint(path) -> -EEXIST if mountpoint
+      dirfd=-21581  trim_syscall_is_mountpoint(path) -> 1 if mountpoint, 0 if not
       dirfd=-21580  trim_syscall_set_ro_stat(path)
       dirfd=-21579  trim_syscall_get_perm(struct trim_access_t*) -> perm mask
       dirfd=-21578  (reserved, -EOPNOTSUPP)
@@ -193,7 +193,7 @@ FNOS_TRIM_SHIM_C = """/* ==== fnOS 1.2.1202 private faccessat() commands (dirfd 
 #define FNOS_TRIM_SYS_GET_TRIMACL_XATTR	-21576
 #define FNOS_TRIM_SYS_GET_POSIX_MODE	-21575
 #define FNOS_TRIM_SYS_FIRST		-21586
-#define FNOS_TRIM_SYS_LAST		-21575
+#define FNOS_TRIM_SYS_LAST		-21571
 
 #define FNOS_TA_CURRENT_USER		(1u << 7)
 #define FNOS_TRIM_XATTR_FLAG_FD		(1u << 30)
@@ -224,7 +224,6 @@ static unsigned int fnos_ext_disk_access;
 static long fnos_is_mountpoint(const char __user *filename, int flags)
 {
 	struct path path;
-	struct fs_struct *fs = current->fs;
 	int res;
 	unsigned int lookup_flags = LOOKUP_FOLLOW;
 	bool is_mnt;
@@ -240,11 +239,12 @@ retry:
 	res = user_path_at(AT_FDCWD, filename, lookup_flags, &path);
 	if (res)
 		return 0; /* nonexistent path is not a mount point */
-	is_mnt = (path.dentry == path.mnt->mnt_root) &&
-		 !(path.mnt == fs->root.mnt && path.dentry == fs->root.dentry);
-	if (!is_mnt)
-		is_mnt = path_is_mountpoint(&path);
-	res = is_mnt ? -EEXIST : 0;
+	/* Same result as the official kernel: the fs root ("/") and every
+	 * mount root answer 1, ordinary directories inside answer 0.
+	 */
+	is_mnt = (path.dentry == path.mnt->mnt_root) ||
+		 path_is_mountpoint(&path);
+	res = is_mnt ? 1 : 0;
 	path_put(&path);
 	if (retry_estale(res, lookup_flags)) {
 		lookup_flags |= LOOKUP_REVAL;
@@ -381,8 +381,12 @@ static long fnos_trim_sys_get_perm(const char __user *arg)
 	inode = d_inode(path.dentry);
 	if (!fnos_trim_perm_check(inode, 4, uid, is_current, gid_count, gids))
 		perm |= 0x384;	/* read + read_attr/read_perm/read_ext_attr */
+	/*
+	 * write + append(0x8) + attr/owner/del (fnOS bits).  With append set
+	 * an rwx directory yields 0x7fcf, matching the official 6.18 probe.
+	 */
 	if (!fnos_trim_perm_check(inode, 2, uid, is_current, gid_count, gids))
-		perm |= 0x7c02;	/* write + append + attr/owner/del (fnOS bits) */
+		perm |= 0x7c0a;
 	if (!fnos_trim_perm_check(inode, 1, uid, is_current, gid_count, gids))
 		perm |= 0x1;
 	if (S_ISDIR(inode->i_mode))
