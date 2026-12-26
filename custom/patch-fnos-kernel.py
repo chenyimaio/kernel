@@ -521,6 +521,19 @@ static long fnos_trim_sys_faccessat(const char __user *arg, int mode, int flags)
 					  mode, uid, is_current, gid_count, gids);
 		path_put(&path);
 	}
+	{
+		char pbuf[192];
+		long plen = strncpy_from_user(pbuf, ta.filename,
+					      sizeof(pbuf) - 1);
+
+		if (plen < 0)
+			strcpy(pbuf, "?");
+		else
+			pbuf[plen] = '\0';
+		pr_info("fnos_trim_faccessat: uid=%u cur=%d mode=%d flags=%d gids=%u ret=%ld path=%s\n",
+			ta.uid, (int)is_current, mode, flags, gid_count, res,
+			pbuf);
+	}
 	kfree(gids);
 	return res;
 }
