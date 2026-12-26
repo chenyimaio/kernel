@@ -293,6 +293,173 @@ static int fnos_trim_perm_check(struct inode *inode, int mask, kuid_t uid,
 	return 0;
 }
 
+/* ---- system.trim_acl xattr evaluation (matches fnOS libtrimacl layout) ----
+ * Header 4 bytes {le16 a_version; le16 a_unused}, followed by N * 20-byte
+ * entries: le16 e_tag, le16 e_unused1, le32 e_perm, le16 e_inherit,
+ *          le16 e_unused2, le32 e_id, le32 e_level.
+ * e_tag: bit0 ALLOW, bit1 DENY, bit2 ID_USER, bit3 ID_GROUP, bit4 ID_EVERYONE,
+ *        bit5 ID_OWNER, bit6 ID_AUTHENTICATEDUSER, bit7 ID_SYSTEM.
+ * e_perm uses fnOS MAY_* bits: 0x1 exec, 0x2 write, 0x4 read, 0x8 append ...
+ */
+struct fnos_trim_acl_hdr {
+	__le16 a_version;
+	__le16 a_unused;
+} __attribute__((packed));
+
+struct fnos_trim_acl_ent {
+	__le16 e_tag;
+	__le16 e_unused1;
+	__le32 e_perm;
+	__le16 e_inherit;
+	__le16 e_unused2;
+	__le32 e_id;
+	__le32 e_level;
+} __attribute__((packed));
+
+#define FNOS_ACL_TAG_ALLOW	0x0001
+#define FNOS_ACL_TAG_DENY	0x0002
+#define FNOS_ACL_TAG_ID_USER	0x0004
+#define FNOS_ACL_TAG_ID_GROUP	0x0008
+#define FNOS_ACL_TAG_ID_EVERYONE	0x0010
+#define FNOS_ACL_TAG_ID_OWNER	0x0020
+#define FNOS_ACL_TAG_ID_AUTHUSER	0x0040
+#define FNOS_ACL_TAG_ID_SYSTEM	0x0080
+
+#define FNOS_ACL_PERM_EXEC	0x1
+#define FNOS_ACL_PERM_WRITE	0x2
+#define FNOS_ACL_PERM_READ	0x4
+
+static bool fnos_trim_acl_gid_match(u32 gid, bool is_current,
+				    unsigned int gid_count, const gid_t *gids)
+{
+	unsigned int i;
+
+	if (is_current)
+		return in_group_p(make_kgid(&init_user_ns, gid));
+	for (i = 0; i < gid_count; i++)
+		if (gids[i] == gid)
+			return true;
+	return false;
+}
+
+/*
+ * Evaluate the ACL entries that apply to uid.  Returns 1 when at least one
+ * entry matched (decision in *allowed), 0 when the ACL does not mention this
+ * identity (caller falls back to POSIX mode bits).
+ */
+static int fnos_trim_acl_check(struct dentry *dentry, struct inode *inode,
+			       kuid_t uid, bool is_current,
+			       unsigned int gid_count, const gid_t *gids,
+			       unsigned int *allowed)
+{
+	unsigned int allow = 0, deny = 0, n, i;
+	void *buf;
+	ssize_t sz;
+	bool matched = false;
+	u32 fsuid = from_kuid(&init_user_ns, uid);
+
+	*allowed = 0;
+	if (!dentry)
+		return 0;
+	sz = __vfs_getxattr(dentry, inode, "system.trim_acl", NULL, 0);
+	if (sz < (ssize_t)sizeof(struct fnos_trim_acl_hdr))
+		return 0;
+	buf = kvmalloc(sz, GFP_KERNEL);
+	if (!buf)
+		return 0;
+	sz = __vfs_getxattr(dentry, inode, "system.trim_acl", buf, sz);
+	if (sz < (ssize_t)sizeof(struct fnos_trim_acl_hdr)) {
+		kvfree(buf);
+		return 0;
+	}
+	n = (sz - sizeof(struct fnos_trim_acl_hdr)) / sizeof(struct fnos_trim_acl_ent);
+	for (i = 0; i < n; i++) {
+		struct fnos_trim_acl_ent e;
+		u16 tag;
+		u32 eid, perm;
+		bool m = false;
+
+		memcpy(&e, (char *)buf + sizeof(struct fnos_trim_acl_hdr) +
+		       i * sizeof(e), sizeof(e));
+		tag = le16_to_cpu(e.e_tag);
+		eid = le32_to_cpu(e.e_id);
+		perm = le32_to_cpu(e.e_perm);
+
+		if (tag & FNOS_ACL_TAG_ID_OWNER)
+			m = uid_eq(uid, inode->i_uid);
+		else if (tag & FNOS_ACL_TAG_ID_USER)
+			m = (fsuid != (u32)-1 && fsuid == eid);
+		else if (tag & FNOS_ACL_TAG_ID_GROUP)
+			m = fnos_trim_acl_gid_match(eid, is_current, gid_count, gids);
+		else if (tag & (FNOS_ACL_TAG_ID_EVERYONE | FNOS_ACL_TAG_ID_AUTHUSER))
+			m = true;
+		if (!m)
+			continue;
+		matched = true;
+		if (tag & FNOS_ACL_TAG_DENY)
+			deny |= perm;
+		if (tag & FNOS_ACL_TAG_ALLOW)
+			allow |= perm;
+	}
+	kvfree(buf);
+	if (!matched)
+		return 0;
+	*allowed = allow & ~deny;
+	return 1;
+}
+
+/* ACL first, POSIX mode bits as fallback. */
+static int fnos_trim_eval_perm(struct dentry *dentry, struct inode *inode,
+			       int mask, kuid_t uid, bool is_current,
+			       unsigned int gid_count, const gid_t *gids)
+{
+	unsigned int allowed, need = 0;
+
+	if (uid_eq(uid, GLOBAL_ROOT_UID))
+		return 0;
+	if (fnos_trim_acl_check(dentry, inode, uid, is_current, gid_count,
+				gids, &allowed)) {
+		if (mask & 4)
+			need |= FNOS_ACL_PERM_READ;
+		if (mask & 2)
+			need |= FNOS_ACL_PERM_WRITE;
+		if (mask & 1)
+			need |= FNOS_ACL_PERM_EXEC;
+		return ((allowed & need) == need) ? 0 : -EACCES;
+	}
+	return fnos_trim_perm_check(inode, mask, uid, is_current, gid_count, gids);
+}
+
+/* Permission mask (fnOS MAY_* bits) for get_perm. */
+static long fnos_trim_perm_value(struct dentry *dentry, struct inode *inode,
+				 kuid_t uid, bool is_current,
+				 unsigned int gid_count, const gid_t *gids)
+{
+	unsigned int allowed, perm = 0;
+
+	if (!uid_eq(uid, GLOBAL_ROOT_UID) &&
+	    fnos_trim_acl_check(dentry, inode, uid, is_current, gid_count,
+				gids, &allowed)) {
+		perm = allowed & ~(0x10u | 0x20u);
+		if (S_ISDIR(inode->i_mode))
+			perm |= 0x40;
+		return perm;
+	}
+	if (!fnos_trim_perm_check(inode, 4, uid, is_current, gid_count, gids))
+		perm |= 0x384;	/* read + read_attr/read_perm/read_ext_attr */
+	/*
+	 * write + append(0x8) + attr/owner/del (fnOS bits).  With append set
+	 * an rwx directory yields 0x7fcf, matching the official 6.18 probe.
+	 */
+	if (!fnos_trim_perm_check(inode, 2, uid, is_current, gid_count, gids))
+		perm |= 0x7c0a;
+	if (!fnos_trim_perm_check(inode, 1, uid, is_current, gid_count, gids))
+		perm |= 0x1;
+	if (S_ISDIR(inode->i_mode))
+		perm |= 0x40;	/* MAY_CHDIR */
+	return perm;
+}
+
 static int fnos_trim_load_ids(const struct fnos_trim_access *ta, kuid_t *uid,
 			      bool *is_current, unsigned int *gid_count,
 			      gid_t **gids)
@@ -350,8 +517,8 @@ static long fnos_trim_sys_faccessat(const char __user *arg, int mode, int flags)
 		lookup_flags |= LOOKUP_EMPTY;
 	res = user_path_at(AT_FDCWD, ta.filename, lookup_flags, &path);
 	if (!res) {
-		res = fnos_trim_perm_check(d_inode(path.dentry), mode, uid,
-					   is_current, gid_count, gids);
+		res = fnos_trim_eval_perm(path.dentry, d_inode(path.dentry),
+					  mode, uid, is_current, gid_count, gids);
 		path_put(&path);
 	}
 	kfree(gids);
@@ -367,7 +534,6 @@ static long fnos_trim_sys_get_perm(const char __user *arg)
 	bool is_current;
 	unsigned int gid_count;
 	gid_t *gids;
-	unsigned int perm = 0;
 	long res;
 
 	if (copy_from_user(&ta, arg, sizeof(ta)))
@@ -379,19 +545,8 @@ static long fnos_trim_sys_get_perm(const char __user *arg)
 	if (res)
 		goto out;
 	inode = d_inode(path.dentry);
-	if (!fnos_trim_perm_check(inode, 4, uid, is_current, gid_count, gids))
-		perm |= 0x384;	/* read + read_attr/read_perm/read_ext_attr */
-	/*
-	 * write + append(0x8) + attr/owner/del (fnOS bits).  With append set
-	 * an rwx directory yields 0x7fcf, matching the official 6.18 probe.
-	 */
-	if (!fnos_trim_perm_check(inode, 2, uid, is_current, gid_count, gids))
-		perm |= 0x7c0a;
-	if (!fnos_trim_perm_check(inode, 1, uid, is_current, gid_count, gids))
-		perm |= 0x1;
-	if (S_ISDIR(inode->i_mode))
-		perm |= 0x40;	/* MAY_CHDIR */
-	res = perm;
+	res = fnos_trim_perm_value(path.dentry, inode, uid, is_current,
+				   gid_count, gids);
 	path_put(&path);
 out:
 	kfree(gids);
@@ -420,7 +575,8 @@ static long fnos_trim_sys_may_delete(const char __user *arg)
 		goto out;
 	parent = dget_parent(path.dentry);
 	dir = d_inode(parent);
-	res = fnos_trim_perm_check(dir, 2 | 1, uid, is_current, gid_count, gids);
+	res = fnos_trim_eval_perm(parent, dir, 2 | 1, uid, is_current,
+				  gid_count, gids);
 	if (!res && (dir->i_mode & S_ISVTX) && !uid_eq(uid, dir->i_uid) &&
 	    !uid_eq(uid, d_inode(path.dentry)->i_uid))
 		res = -EACCES;
@@ -603,7 +759,9 @@ def patch_syscalls(root):
     s = p.read_text()
     s = replace_once(s, "#include <linux/mnt_idmapping.h>\n",
                      "#include <linux/mnt_idmapping.h>\n"
-                     "#include <linux/xattr.h>\n", "open.c include")
+                     "#include <linux/xattr.h>\n"
+                     "#include <linux/byteorder/generic.h>\n",
+                     "open.c include")
     old = """static long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
 {
 \tstruct path path;
