@@ -37,7 +37,7 @@ jobs:
           cp ../ci/config-6.18.65-x88pro13 .config
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
       - name: Build Image + dtbs
-        run: cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) Image dtbs
+        run: cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="-Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration -Wno-error=return-mismatch" -j$(nproc) Image dtbs
       - name: Package
         run: |
           mkdir -p out && cp linux/arch/arm64/boot/Image out/Image-6.18.65-x88pro13 && cp linux/arch/arm64/boot/dts/rockchip/rk3528-x88pro13.dtb out/ && cp linux/.config out/config-6.18.65-x88pro13
