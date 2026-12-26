@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0
+# MPP driver is configured through the ROCKCHIP_MPP entry in
+# drivers/soc/rockchip/Kconfig; this file is intentionally mostly empty.
+config ROCKCHIP_MPP_DEBUG
+	bool "Rockchip MPP verbose debug"
+	depends on ROCKCHIP_MPP
+	help
+	  Enable verbose debug logging in the Rockchip MPP driver.
