@@ -1308,11 +1308,15 @@ static int rkvdec2_init(struct mpp_dev *mpp)
 	dec->rst_cabac = mpp_reset_control_get(mpp, RST_TYPE_CABAC, "video_cabac");
 	if (!dec->rst_cabac)
 		mpp_err("No cabac reset resource define\n");
+	dev_info(mpp->dev, "DBG: get hevc cabac reset...\n");
 	dec->rst_hevc_cabac = mpp_reset_control_get(mpp, RST_TYPE_HEVC_CABAC, "video_hevc_cabac");
+	dev_info(mpp->dev, "DBG: hevc cabac reset = %px\n", dec->rst_hevc_cabac);
 	if (!dec->rst_hevc_cabac)
 		mpp_err("No hevc cabac reset resource define\n");
 
+	dev_info(mpp->dev, "DBG: devfreq init...\n");
 	ret = rkvdec2_devfreq_init(mpp);
+	dev_info(mpp->dev, "DBG: devfreq init ret=%d, rkvdec2_init done\n", ret);
 	if (ret)
 		mpp_err("failed to add vdec devfreq\n");
 
@@ -2097,8 +2101,11 @@ static int rkvdec2_probe_default(struct platform_device *pdev)
 		return ret;
 	}
 
+	dev_info(dev, "DBG: rkvdec2_probe_default: mpp_dev_probe done, alloc rcb buf\n");
 	rkvdec2_alloc_rcbbuf(pdev, dec);
+	dev_info(dev, "DBG: rkvdec2_probe_default: rcb done, link init\n");
 	rkvdec2_link_init(pdev, dec);
+	dev_info(dev, "DBG: rkvdec2_probe_default: link init done\n");
 
 	irq_proc = mpp_dev_irq;
 	if (dec->link_dec && (mpp->task_capacity > 1)) {
@@ -2207,6 +2214,7 @@ static void rkvdec2_shutdown(struct platform_device *pdev)
 
 static int __maybe_unused rkvdec2_runtime_suspend(struct device *dev)
 {
+	dev_info(dev, "DBG: rkvdec2_runtime_suspend enter\n");
 	if (strstr(dev_name(dev), "ccu")) {
 		struct rkvdec2_ccu *ccu = dev_get_drvdata(dev);
 
@@ -2226,21 +2234,27 @@ static int __maybe_unused rkvdec2_runtime_suspend(struct device *dev)
 		 * to ensure hardware is fully idle,
 		 * reset and wait for reset ready before suspend.
 		 */
-		if (mpp->hw_ops->reset)
+		if (mpp->hw_ops->reset) {
+			dev_info(dev, "DBG: rkvdec2_runtime_suspend reset...\n");
 			mpp->hw_ops->reset(mpp);
+			dev_info(dev, "DBG: rkvdec2_runtime_suspend reset done\n");
+		}
+		dev_info(dev, "DBG: rkvdec2_runtime_suspend iommu_refresh...\n");
 		mpp_iommu_refresh(mpp->iommu_info, mpp->dev);
+		dev_info(dev, "DBG: rkvdec2_runtime_suspend iommu_refresh done\n");
 
 		if (mpp->hw_ops->clk_off)
 			mpp->hw_ops->clk_off(mpp);
 
 		mpp_dev_load_clear(mpp);
 	}
-
+	dev_info(dev, "DBG: rkvdec2_runtime_suspend exit\n");
 	return 0;
 }
 
 static int __maybe_unused rkvdec2_runtime_resume(struct device *dev)
 {
+	dev_info(dev, "DBG: rkvdec2_runtime_resume enter\n");
 	if (strstr(dev_name(dev), "ccu")) {
 		struct rkvdec2_ccu *ccu = dev_get_drvdata(dev);
 
@@ -2249,8 +2263,11 @@ static int __maybe_unused rkvdec2_runtime_resume(struct device *dev)
 		struct mpp_dev *mpp = dev_get_drvdata(dev);
 		struct rkvdec2_dev *dec = to_rkvdec2_dev(mpp);
 
-		if (mpp->hw_ops->clk_on)
+		if (mpp->hw_ops->clk_on) {
+			dev_info(dev, "DBG: rkvdec2_runtime_resume clk_on...\n");
 			mpp->hw_ops->clk_on(mpp);
+			dev_info(dev, "DBG: rkvdec2_runtime_resume clk_on done\n");
+		}
 		if (mpp->is_irq_startup) {
 			/* enable core irq */
 			enable_irq(mpp->irq);
@@ -2262,7 +2279,7 @@ static int __maybe_unused rkvdec2_runtime_resume(struct device *dev)
 		if (dec->fix && mpp->hw_ops->hack_run)
 			mpp->hw_ops->hack_run(mpp);
 	}
-
+	dev_info(dev, "DBG: rkvdec2_runtime_resume exit\n");
 	return 0;
 }
 

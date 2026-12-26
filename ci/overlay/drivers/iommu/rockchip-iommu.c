@@ -1346,21 +1346,27 @@ static int __maybe_unused rk_iommu_suspend(struct device *dev)
 {
 	struct rk_iommu *iommu = dev_get_drvdata(dev);
 
+	dev_info(dev, "DBG: rk_iommu_suspend enter\n");
 	if (iommu->domain == &rk_identity_domain)
 		return 0;
 
 	rk_iommu_disable(iommu);
+	dev_info(dev, "DBG: rk_iommu_suspend exit\n");
 	return 0;
 }
 
 static int __maybe_unused rk_iommu_resume(struct device *dev)
 {
 	struct rk_iommu *iommu = dev_get_drvdata(dev);
+	int ret;
 
+	dev_info(dev, "DBG: rk_iommu_resume enter\n");
 	if (iommu->domain == &rk_identity_domain)
 		return 0;
 
-	return rk_iommu_enable(iommu);
+	ret = rk_iommu_enable(iommu);
+	dev_info(dev, "DBG: rk_iommu_resume exit ret=%d\n", ret);
+	return ret;
 }
 
 /*
@@ -1416,12 +1422,16 @@ int rockchip_iommu_force_reset(struct device *dev)
 	if (!iommu)
 		return -ENODEV;
 
+	dev_info(iommu->dev, "DBG: rockchip_iommu_force_reset start (for %s)\n", dev_name(dev));
 	ret = rk_iommu_enable_stall(iommu);
-	if (ret)
+	if (ret) {
+		dev_info(iommu->dev, "DBG: rockchip_iommu_force_reset enable_stall ret=%d\n", ret);
 		return ret;
+	}
 
 	ret = rk_iommu_force_reset(iommu);
 	rk_iommu_disable_stall(iommu);
+	dev_info(iommu->dev, "DBG: rockchip_iommu_force_reset done ret=%d\n", ret);
 
 	return ret;
 }

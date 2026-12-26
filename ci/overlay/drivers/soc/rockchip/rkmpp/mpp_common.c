@@ -2244,21 +2244,32 @@ int mpp_dev_probe(struct mpp_dev *mpp,
 	}
 
 	if (mpp->hw_ops->init) {
+		dev_info(dev, "DBG: hw init start\n");
 		ret = mpp->hw_ops->init(mpp);
+		dev_info(dev, "DBG: hw init returned %d\n", ret);
 		if (ret)
 			goto failed;
 	}
 
 	/* read hardware id */
 	if (hw_info->reg_id >= 0) {
-		pm_runtime_get_sync(dev);
+		dev_info(dev, "DBG: pm get sync start (suspended=%d)\n", pm_runtime_status_suspended(dev));
+		{
+			int pmret = pm_runtime_get_sync(dev);
+
+			dev_info(dev, "DBG: pm get sync done ret=%d (suspended=%d)\n", pmret, pm_runtime_status_suspended(dev));
+		}
 		if (mpp->hw_ops->clk_on)
 			mpp->hw_ops->clk_on(mpp);
 
+		dev_info(dev, "DBG: reading hw_id at reg %d\n", hw_info->reg_id);
 		hw_info->hw_id = mpp_read(mpp, hw_info->reg_id * sizeof(u32));
+		dev_info(dev, "DBG: hw_id=%#x\n", hw_info->hw_id);
 		if (mpp->hw_ops->clk_off)
 			mpp->hw_ops->clk_off(mpp);
+		dev_info(dev, "DBG: pm put sync start\n");
 		pm_runtime_put_sync(dev);
+		dev_info(dev, "DBG: pm put sync done\n");
 	}
 
 	return ret;
