@@ -14,7 +14,7 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu make xz-utils cpio rsync zip
+          sudo apt-get install -y --no-install-recommends bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu make xz-utils cpio rsync zip kmod
       - name: Download kernel 6.18.65
         run: |
           for u in https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.65.tar.xz https://mirrors.aliyun.com/linux-kernel/v6.x/linux-6.18.65.tar.xz; do
@@ -36,11 +36,14 @@ jobs:
           cd linux
           cp ../ci/config-6.18.65-x88pro13 .config
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
-      - name: Build Image + dtbs
-        run: cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="-Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration" -j$(nproc) Image dtbs
+      - name: Build Image + dtbs + modules
+        run: cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="-Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-function-declaration" -j$(nproc) Image dtbs modules
       - name: Package
         run: |
           mkdir -p out && cp linux/arch/arm64/boot/Image out/Image-6.18.65-x88pro13 && cp linux/arch/arm64/boot/dts/rockchip/rk3528-x88pro13.dtb out/ && cp linux/.config out/config-6.18.65-x88pro13
+          rm -rf modstage
+          cd linux && make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- INSTALL_MOD_PATH=$(pwd)/../modstage INSTALL_MOD_STRIP=1 modules_install
+          cd .. && tar -C modstage -cJf out/modules-6.18.65-x88pro13.tar.xz lib/modules
           cd out && zip -r ../x88pro13-kernel-6.18.65.zip .
       - name: Release
         env:
