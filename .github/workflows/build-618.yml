@@ -26,7 +26,7 @@ jobs:
         run: |
           set -eo pipefail
           cd linux && git init -q && git config user.email ci@local && git config user.name ci
-          ../ci/series_arm64.txt | while read -r p; do
+          cat ../ci/series_arm64.txt | while read -r p; do
             if git apply --whitespace=nowarn "../ci/patches/$p" 2>err.txt; then echo "OK $p"; else echo "FAIL $p"; cat err.txt; exit 1; fi
           done
       - name: Overlay rk3528 drivers/dts
