@@ -1,0 +1,11 @@
+config AIC8800_WLAN_SUPPORT
+	tristate "AIC8800 USB Wi-Fi driver"
+	depends on CFG80211 && USB
+	help
+	  This is the AIC8800 USB Wi-Fi driver (aic8800_fdrv).
+
+config AIC_LOADFW_SUPPORT
+	tristate "AIC8800 USB firmware loader"
+	depends on USB
+	help
+	  This is the AIC8800 USB firmware and Bluetooth loader (aic_load_fw).
