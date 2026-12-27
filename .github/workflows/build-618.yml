@@ -58,6 +58,7 @@ jobs:
           cp zfs-2.4.1/module/zfs.ko zfs-2.4.1/module/spl.ko modstage/lib/modules/6.18.65/updates/zfs/
           depmod -b "$(pwd)/modstage" 6.18.65
           tar -C modstage -cJf out/modules-6.18.65-x88pro13.tar.xz lib/modules
+          tar -C ci -czf out/aic8800-files.tar.gz aic8800-files
           cd out && zip -r ../x88pro13-kernel-6.18.65.zip .
       - name: Release
         env:
