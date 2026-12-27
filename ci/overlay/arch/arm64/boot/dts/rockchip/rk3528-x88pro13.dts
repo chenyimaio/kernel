@@ -298,7 +298,6 @@
 	non-removable;
 	mmc-hs400-1_8v;
 	mmc-hs400-enhanced-strobe;
-	fixed-emmc-driver-type = <4>;
 	status = "okay";
 };
 
