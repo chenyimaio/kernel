@@ -633,3 +633,33 @@
 &tsadc {
 	rockchip,grf = <&grf_mpp>;
 };
+
+/* USB host: EHCI/OHCI (USB2-A port) + DWC3/combphy (USB3 OTG port in host mode) */
+&combphy {
+	status = "okay";
+};
+
+&usb2phy {
+	status = "okay";
+};
+
+&usb2phy_host {
+	status = "okay";
+};
+
+&usb2phy_otg {
+	status = "okay";
+};
+
+&usb_host0_ehci {
+	status = "okay";
+};
+
+&usb_host0_ohci {
+	status = "okay";
+};
+
+&usb_host0_xhci {
+	dr_mode = "host";
+	status = "okay";
+};
